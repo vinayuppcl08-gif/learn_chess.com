@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>learn chess.com | Pro Match</title>
+    <style>
+        :root { --bg: #312e2b; --green: #81b64c; --white: #ebecd0; --grey: #779556; --danger: #f44336; }
+        body { background: var(--bg); color: white; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; padding: 20px; margin: 0; min-height: 100vh; }
+        .status { margin-bottom: 10px; font-weight: bold; color: var(--green); font-size: 1.2rem; height: 30px; }
+        .controls { margin-bottom: 15px; display: flex; gap: 10px; align-items: center; background: #262421; padding: 10px; border-radius: 8px; }
+        .speed-btn { background: #444; border: 1px solid #666; color: white; padding: 6px 15px; border-radius: 4px; cursor: pointer; font-size: 0.8rem; transition: 0.2s; }
+        .speed-btn.active { background: var(--green); border-color: var(--green); }
+        #board { display: grid; grid-template-columns: repeat(8, 60px); grid-template-rows: repeat(8, 60px); border: 5px solid #262421; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .sq { width: 60px; height: 60px; display: flex; justify-content: center; align-items: center; font-size: 45px; cursor: pointer; user-select: none; }
+        .white-sq { background-color: var(--white); }
+        .black-sq { background-color: var(--grey); }
+        .selected { background-color: #f6f669 !important; }
+        .in-check { background-color: var(--danger) !important; }
+        .back-link { margin-top: 30px; color: #bababa; text-decoration: none; border: 1px solid #444; padding: 8px 15px; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+    <div class="status" id="status">White to Move</div>
+    <div class="controls">
+        <span>AI Mode:</span>
+        <button class="speed-btn" onclick="setSpeed(0, this)">Blitz</button>
+        <button class="speed-btn active" onclick="setSpeed(600, this)">Fast</button>
+        <button class="speed-btn" onclick="setSpeed(2000, this)">Thinker</button>
+    </div>
+
+    <div id="board"></div>
+    <a href="index.html" class="back-link">← Back to Menu</a>
+
+<script>
+const boardElement = document.getElementById('board');
+const statusElement = document.getElementById('status');
+const pieces = {'r': '♜', 'n': '♞', 'b': '♝', 'q': '♛', 'k': '♚', 'p': '♟', 'R': '♖', 'N': '♘', 'B': '♗', 'Q': '♕', 'K': '♔', 'P': '♙'};
+const pieceValues = { 'p': 10, 'n': 30, 'b': 30, 'r': 50, 'q': 90, 'k': 900, 'P': -10, 'N': -30, 'B': -30, 'R': -50, 'Q': -90, 'K': -900, '.': 0 };
+
+let board = [
+    ['r','n','b','q','k','b','n','r'], ['p','p','p','p','p','p','p','p'],
+    ['.','.','.','.','.','.','.','.'], ['.','.','.','.','.','.','.','.'],
+    ['.','.','.','.','.','.','.','.'], ['.','.','.','.','.','.','.','.'],
+    ['P','P','P','P','P','P','P','P'], ['R','N','B','Q','K','B','N','R']
+];
+let selected = null; let turn = 'W'; let gameOver = false; let aiSpeed = 600;
+
+function setSpeed(ms, btn) {
+    aiSpeed = ms;
+    document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+}
+
+/* --- LOGIC --- */
+function isWhite(p) { return p !== '.' && p === p.toUpperCase(); }
+function isBlack(p) { return p !== '.' && p === p.toLowerCase(); }
+
+function isPathClear(b, fR, fC, tR, tC) {
+    const dr = Math.sign(tR - fR); const dc = Math.sign(tC - fC);
+    let r = fR + dr; let c = fC + dc;
+    while (r !== tR || c !== tC) { if (b[r][c] !== '.') return false; r += dr; c += dc; }
+    return true;
+}
+
+function canMove(b, fR, fC, tR, tC) {
+    const p = b[fR][fC]; const target = b[tR][tC];
+    if (p === '.') return false;
+    if ((isWhite(p) && isWhite(target)) || (isBlack(p) && isBlack(target))) return false;
+    const dr = Math.abs(tR - fR); const dc = Math.abs(tC - fC);
+    const type = p.toLowerCase();
+    if (type !== 'n' && type !== 'p' && !isPathClear(b, fR, fC, tR, tC)) return false;
+    switch(type) {
+        case 'p':
+            const dir = p === 'P' ? -1 : 1;
+            if (fC === tC && target === '.' && tR === fR + dir) return true;
+            if (fC === tC && target === '.' && tR === fR + 2*dir && (p === 'P' ? fR===6 : fR===1) && b[fR+dir][fC]==='.') return true;
+            if (dr === 1 && dc === 1 && (p === 'P' ? isBlack(target) : isWhite(target))) return true;
+            return false;
+        case 'n': return (dr === 2 && dc === 1) || (dr === 1 && dc === 2);
+        case 'r': return fR === tR || fC === tC;
+        case 'b': return dr === dc;
+        case 'q': return fR === tR || fC === tC || dr === dc;
+        case 'k': return dr <= 1 && dc <= 1;
+    }
+    return false;
+}
+
+function isCheck(b, color) {
+    let kR, kC; const kingChar = color === 'W' ? 'K' : 'k';
+    for(let r=0; r<8; r++) for(let c=0; c<8; c++) if(b[r][c] === kingChar) { kR=r; kC=c; }
+    const enemyColor = color === 'W' ? 'B' : 'W';
+    for(let r=0; r<8; r++) for(let c=0; c<8; c++) {
+        if ((enemyColor === 'W' && isWhite(b[r][c])) || (enemyColor === 'B' && isBlack(b[r][c]))) {
+            if (canMove(b, r, c, kR, kC)) return true;
+        }
+    }
+    return false;
+}
+
+function getLegalMoves(b, color) {
+    let legal = [];
+    for(let r=0; r<8; r++) for(let c=0; c<8; c++) {
+        if ((color === 'W' && isWhite(b[r][c])) || (color === 'B' && isBlack(b[r][c]))) {
+            for(let tr=0; tr<8; tr++) for(let tc=0; tc<8; tc++) {
+                if (canMove(b, r, c, tr, tc)) {
+                    let temp = b.map(row => [...row]);
+                    temp[tr][tc] = temp[r][c]; temp[r][c] = '.';
+                    if (!isCheck(temp, color)) legal.push({f:{r,c}, t:{tr,tc}});
+                }
+            }
+        }
+    }
+    return legal;
+}
+
+function evaluateBoard(b) {
+    let score = 0;
+    for(let r=0; r<8; r++) for(let c=0; c<8; c++) score += pieceValues[b[r][c]];
+    return score;
+}
+
+/* --- AI & INTERACTION --- */
+function aiMove() {
+    if (gameOver) return;
+    const moves = getLegalMoves(board, 'B');
+    if (moves.length === 0) return;
+    let bestMove = null; let bestScore = -Infinity;
+    for (let m of moves) {
+        let temp = board.map(row => [...row]);
+        temp[m.t.tr][m.t.tc] = temp[m.f.r][m.f.c]; temp[m.f.r][m.f.c] = '.';
+        let score = evaluateBoard(temp) + (Math.random() * 2);
+        if (score > bestScore) { bestScore = score; bestMove = m; }
+    }
+    board[bestMove.t.tr][bestMove.t.tc] = board[bestMove.f.r][bestMove.f.c];
+    board[bestMove.f.r][bestMove.f.c] = '.';
+    turn = 'W'; checkGameState(); drawBoard();
+}
+
+function handleSquareClick(r, c) {
+    if (turn !== 'W' || gameOver) return;
+    if (selected) {
+        const moves = getLegalMoves(board, 'W');
+        const move = moves.find(m => m.f.r === selected.r && m.f.c === selected.c && m.t.tr === r && m.t.tc === c);
+        if (move) {
+            board[r][c] = board[selected.r][selected.c]; board[selected.r][selected.c] = '.';
+            selected = null; turn = 'B'; checkGameState();
+            if (!gameOver) {
+                if (aiSpeed === 0) aiMove(); 
+                else setTimeout(aiMove, aiSpeed);
+            }
+        } else { selected = isWhite(board[r][c]) ? {r, c} : null; }
+        drawBoard();
+    } else if (isWhite(board[r][c])) { selected = {r, c}; drawBoard(); }
+}
+
+function checkGameState() {
+    const moves = getLegalMoves(board, turn);
+    if (moves.length === 0) {
+        gameOver = true;
+        if (isCheck(board, turn)) statusElement.innerText = (turn === 'W' ? "Black Wins (Mate!)" : "White Wins (Mate!)");
+        else statusElement.innerText = "Stalemate";
+    } else { statusElement.innerText = turn === 'W' ? "White to Move" : "AI Thinking..."; }
+}
+
+function drawBoard() {
+    boardElement.innerHTML = '';
+    const wCheck = isCheck(board, 'W'); const bCheck = isCheck(board, 'B');
+    for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+            const sq = document.createElement('div');
+            sq.className = `sq ${(r + c) % 2 === 0 ? 'white-sq' : 'black-sq'}`;
+            const p = board[r][c];
+            if (selected && selected.r === r && selected.c === c) sq.classList.add('selected');
+            if ((p === 'K' && wCheck) || (p === 'k' && bCheck)) sq.classList.add('in-check');
+            sq.innerText = pieces[p] || '';
+            sq.onclick = () => handleSquareClick(r, c);
+            boardElement.appendChild(sq);
+        }
+    }
+}
+drawBoard();
+</script>
+</body>
+</html>
