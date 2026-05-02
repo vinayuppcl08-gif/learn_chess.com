@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>learn chess.com | Dashboard</title>
+    <style>
+        :root {
+            --bg-color: #312e2b; /* Classic chess.com dark grey */
+            --card-bg: #262421;
+            --accent-green: #81b64c;
+            --text-white: #ffffff;
+            --text-grey: #bababa;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-white);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .brand {
+            margin-bottom: 3rem;
+            text-align: center;
+        }
+
+        .brand h1 {
+            font-size: 2.5rem;
+            margin: 0;
+            letter-spacing: -1px;
+        }
+
+        .brand span {
+            color: var(--accent-green);
+        }
+
+        .launcher-container {
+            display: flex;
+            gap: 1.5rem;
+            width: 90%;
+            max-width: 800px;
+        }
+
+        .tile {
+            flex: 1;
+            background: var(--card-bg);
+            border-radius: 8px;
+            padding: 40px 20px;
+            text-decoration: none;
+            color: white;
+            text-align: center;
+            transition: background 0.2s, transform 0.2s;
+            border-bottom: 4px solid rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .tile:hover {
+            background: #3c3934;
+            transform: translateY(-2px);
+        }
+
+        .tile:active {
+            transform: translateY(2px);
+            border-bottom: 0;
+        }
+
+        .tile-icon {
+            font-size: 3.5rem;
+            margin-bottom: 15px;
+        }
+
+        .tile-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .tile-desc {
+            color: var(--text-grey);
+            font-size: 0.9rem;
+        }
+
+        .play-btn { border-left: 5px solid var(--accent-green); }
+        .book-btn { border-left: 5px solid #ffa459; }
+    </style>
+</head>
+<body>
+
+    <div class="brand">
+        <h1>learn <span>chess.com</span></h1>
+        <p style="color: var(--text-grey);">Choose your path</p>
+    </div>
+
+    <div class="launcher-container">
+        <a href="chess.html" class="tile play-btn">
+            <div class="tile-icon">♟️</div>
+            <div class="tile-title">Play Chess</div>
+            <div class="tile-desc">Test your skills in a fresh match.</div>
+        </a>
+
+        <a href="handbook.html" class="tile book-btn">
+            <div class="tile-icon">📖</div>
+            <div class="tile-title">Handbook</div>
+            <div class="tile-desc">Master the rules and strategies.</div>
+        </a>
+    </div>
+
+</body>
+</html>
